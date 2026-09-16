@@ -3,30 +3,41 @@
 All notable changes to Lorebook Codex and TTS are documented here.
 This project follows [Semantic Versioning](https://semver.org).
 
-## 0.8.5 — 2026-07-27
+## 0.8.6 — 2026-09-16
 
-### Added
-- **Search terms are highlighted inside the book.** Open a book from a search
-  and the matches are marked on the page — the reader also jumps straight to
-  the first page that contains the term, which saves a lot of page turning in
-  the longer short stories.
-- **Lorebook detection can be toggled** with a keybind (default `Ctrl+Alt+L`),
-  the same way `Ctrl+Alt+C` toggles NPC dialogue capture. Leave it off if the
-  buttons bother you on parchment-like surfaces, and switch it on when you
-  open a book.
-
-### Changed
-- **Bigger interface.** Expansion icons, book titles and the list rows are
-  larger, so the codex stays readable at 1440p and above.
-- Search matches are highlighted in a much stronger yellow.
+Typing in the editor stays in the editor, plus a few OCR corrections.
 
 ### Fixed
-- The pause and lorebook-detection keybinds can now be rebound in the module
-  settings.
-- The explanation on the short story download screen was clipped at the top
-  and bottom; it now sizes itself to the text and scrolls if the window is
-  small.
-- A freshly saved book could appear twice in the list until you clicked it.
+- **Typing no longer leaks into the game.** Editing metadata saved the whole
+  catalogue on every keystroke, which rebuilt the window and stole focus from
+  the field you were typing in — so the keys fired abilities behind the codex.
+  Metadata is now saved after you stop typing, like the book text.
+- **Escape no longer closes the codex while editing.**
+- **OCR letter mix-ups.** Italic lowercase "l" read as a slash ("wi//" →
+  "will"), a lone "l" standing in for "I", and the names Isgarren and Vloxx
+  are corrected automatically.
+
+## 0.8.5 — 2026-07-27
+
+Search highlighting, a toggle for lorebook detection, and a bigger interface
+for high resolutions.
+
+### Added
+- **Search highlighting.** Matches are marked inside the book and the reader
+  jumps to the first page containing the term — a real time saver in the
+  longer short stories.
+- **Lorebook detection toggle** (default `Ctrl+Alt+L`), like `Ctrl+Alt+C` for
+  dialogue. Leave it off if the buttons bother you on parchment-like surfaces.
+
+### Changed
+- **Bigger interface.** Expansion icons, titles and list rows are larger, so
+  the codex stays readable at 1440p and above.
+- Search matches use a much stronger highlight colour.
+
+### Fixed
+- The pause and lorebook-detection keybinds can now be rebound in settings.
+- The short story download screen no longer clips its explanation.
+- A freshly saved book appeared twice in the list until clicked.
 - Book counts in the expansion rail were clipped at three digits.
 - Illustrations can no longer overflow a page.
 

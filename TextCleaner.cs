@@ -67,6 +67,39 @@ namespace Frtal.LorebookReader {
             return string.Join("\n\n", outParas).Trim();
         }
 
+        /// <summary>Kurzíva: OCR čte malé „l" jako lomítko („will" → „wi//").
+        /// Uvnitř slova je lomítko vždy chyba, takže se vrací na „l"; zápisy
+        /// typu „and/or" (lomítko obklopené celými slovy) zůstávají.</summary>
+        private static string FixSlashedEls(string text) {
+            // dvě a víc lomítek mezi písmeny — „wi//" → „will"
+            text = Regex.Replace(text, @"(?<=\p{L})/{2,}(?=\p{L}|\b)",
+                m => new string('l', m.Value.Length));
+            // jedno lomítko obklopené písmeny, ale ne mezi dvěma slovy:
+            // „wi/l" → „will"; „and/or" se nezmění (obě strany 2+ písmen)
+            text = Regex.Replace(text, @"(?<=\p{L})/(?=\p{Ll}\b)", "l");
+            text = Regex.Replace(text, @"(?<=\b\p{L})/(?=\p{L})", "l");
+            // lomítko na začátku slova před malými písmeny — „/ord" → „lord"
+            text = Regex.Replace(text, @"(?<![\p{L}/])/(?=\p{Ll}{2,})", "l");
+            // samostatné „l" není anglické slovo — bývá to „I"
+            text = Regex.Replace(text, @"(?<!\p{L})l(?=\s)", "I");
+            return text;
+        }
+
+        /// <summary>Jména, která OCR plete kvůli podobným tvarům písmen
+        /// (velké I × malé l × i). Opravuje se jen přesná shoda celého slova,
+        /// takže to nemůže rozbít běžný text. Seznam stačí rozšiřovat.</summary>
+        private static readonly (string Wrong, string Right)[] KnownNames = {
+            ("lsgarren", "Isgarren"),   // I → l
+            ("Vioxx",    "Vloxx"),      // l → i
+        };
+
+        private static string FixKnownNames(string text) {
+            foreach (var (wrong, right) in KnownNames)
+                text = Regex.Replace(text, @"\b" + Regex.Escape(wrong) + @"\b",
+                                     right);
+            return text;
+        }
+
         /// <summary>Pozná text, jehož zalomení řádků je záměrné — báseň,
         /// píseň, seznam, výčet. U zalomené prózy skoro každý řádek doplní
         /// sloupec až k okraji a krátký je jen poslední řádek odstavce;
@@ -123,7 +156,9 @@ namespace Frtal.LorebookReader {
             text = Regex.Replace(text, @"(?<!\w)1(?=\s+[a-z])", "I");
             // "J" na začátku slova → "I" (GW2 font: I vypadá jako J)
             text = Regex.Replace(text, @"(?<![A-Za-z])J(?=\s+[a-z])", "I");
+            text = FixSlashedEls(text);
             text = FixConfusableChars(text);
+            text = FixKnownNames(text);
             return text.Trim();
         }
 

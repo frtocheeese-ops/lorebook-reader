@@ -352,10 +352,14 @@ namespace Frtal.LorebookReader {
         /// další stránky, importu apod.). V editačním režimu detail nechá být,
         /// ať nepřepíše rozeditovaný text uživatele.</summary>
         public void RefreshFromCatalog() {
-            if (_readerFullscreen) return; // rail/seznam teď neexistují
+            // V edit módu i ve fullscreen čtení rail ani seznam neexistují
+            // (jejich reference jsou disposnuté). Přestavovat je při každé
+            // změně katalogu navíc bralo fokus editovanému poli, takže psaní
+            // propadávalo do hry (hlášeno 16.9.2026).
+            if (_readerFullscreen || _mode == DetailMode.Edit) return;
             FillRail();
             RefreshList();
-            if (_mode == DetailMode.Edit || _selected == null) return;
+            if (_selected == null) return;
             LorebookEntry fresh = null;
             foreach (var e in _catalog.All)
                 if (e.Id == _selected.Id) { fresh = e; break; }
@@ -596,6 +600,7 @@ namespace Frtal.LorebookReader {
 
         private void ShowPreview(LorebookEntry entry) {
             FlushEdits(); // odchod z editoru → dozapiš text
+            _module.SetWindowClosesWithEscape(true);
             _mode = DetailMode.Preview;
             // NEW badge zhasíná prvním otevřením (Update vyvolá refresh,
             // fresh záznam už má Opened=true, takže se to nezacyklí)
@@ -742,6 +747,7 @@ namespace Frtal.LorebookReader {
         // ===================== DETAIL: editor =====================
         private void ShowEditor(LorebookEntry entry, int w, int h) {
             _mode = DetailMode.Edit;
+            _module.SetWindowClosesWithEscape(false);   // Esc ať nezavře editaci
 
             // editace vyplní celé okno; ukončí ji „Done" (návrat na náhled)
             var done = new StandardButton {
@@ -772,14 +778,22 @@ namespace Frtal.LorebookReader {
 
             AddLabel(form, "Title");
             var titleBox = AddBox(form, entry.Title, formW - 4);
-            titleBox.TextChanged += (s, e) => { entry.Title = titleBox.Text; Save(entry); };
+            // POZOR: metadata se ukládají debouncovaně, stejně jako text knihy.
+            // Zápis při každé klávese rozesílal událost Changed, na kterou se
+            // přestavovalo okno — a psaní přitom ztrácelo fokus a propadávalo
+            // do hry (16.9.2026). Na disk se zapíše po pauze / při Done.
+            titleBox.TextChanged += (s, e) => {
+                entry.Title = titleBox.Text; ScheduleEditFlush();
+            };
 
             AddLabel(form, "Color tag");
             var colorDd = new Dropdown { Parent = form, Width = formW - 4 };
             foreach (var c in Palette.Colors) colorDd.Items.Add(c.Name);
             colorDd.SelectedItem = string.IsNullOrEmpty(entry.ColorTag)
                 ? "None" : entry.ColorTag;
-            colorDd.ValueChanged += (s, e) => { entry.ColorTag = colorDd.SelectedItem; Save(entry); };
+            colorDd.ValueChanged += (s, e) => {
+                entry.ColorTag = colorDd.SelectedItem; ScheduleEditFlush();
+            };
 
             AddLabel(form, "Expansion");
             var expDd = new Dropdown { Parent = form, Width = formW - 4 };
@@ -792,20 +806,26 @@ namespace Frtal.LorebookReader {
             expDd.ValueChanged += (s, e) => {
                 entry.Expansion = expDd.SelectedItem == ExpansionPresets[0]
                     ? "" : expDd.SelectedItem;
-                Save(entry);
+                ScheduleEditFlush();
             };
 
             AddLabel(form, "Theme");
             var themeBox = AddBox(form, entry.Theme, formW - 4);
-            themeBox.TextChanged += (s, e) => { entry.Theme = themeBox.Text; Save(entry); };
+            themeBox.TextChanged += (s, e) => {
+                entry.Theme = themeBox.Text; ScheduleEditFlush();
+            };
 
             AddLabel(form, "Location acquired");
             var locBox = AddBox(form, entry.Location, formW - 4);
-            locBox.TextChanged += (s, e) => { entry.Location = locBox.Text; Save(entry); };
+            locBox.TextChanged += (s, e) => {
+                entry.Location = locBox.Text; ScheduleEditFlush();
+            };
 
             AddLabel(form, "Notes");
             var notesBox = AddBox(form, entry.Notes, formW - 4);
-            notesBox.TextChanged += (s, e) => { entry.Notes = notesBox.Text; Save(entry); };
+            notesBox.TextChanged += (s, e) => {
+                entry.Notes = notesBox.Text; ScheduleEditFlush();
+            };
 
             AddLabel(form, "Translate & save");
             var langDd = new Dropdown { Parent = form, Width = formW - 4 };

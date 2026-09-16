@@ -1222,6 +1222,12 @@ namespace Frtal.LorebookReader {
         /// <summary>Kam se ukládají ilustrace stažených povídek.</summary>
         internal string StoryImageDirectory { get; private set; }
 
+        /// <summary>Během editace vypnout zavírání okna Escapem — jinak
+        /// jediné klepnutí na Esc zahodí rozepsanou práci.</summary>
+        internal void SetWindowClosesWithEscape(bool enabled) {
+            if (_historyWindow != null) _historyWindow.CanCloseWithEscape = enabled;
+        }
+
         private void ShowEncyclopedia() {
             _encyclopediaView = new EncyclopediaView(this, _parchmentTexture);
             _historyWindow.Show(_encyclopediaView);
